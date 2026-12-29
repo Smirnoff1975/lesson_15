@@ -1,0 +1,246 @@
+E:\Vagrant\SeLinux>vagrant ssh
+Last login: Mon Dec 28 20:44:47 2026 from 10.0.2.2
+Last login: Mon Dec 28 20:44:47 2026 from 10.0.2.2
+[vagrant@selinux ~]$ sudo -i
+[root@selinux ~]# systemctl start nginx
+Job for nginx.service failed because the control process exited with error code.
+See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+[root@selinux ~]# journalctl -xeu nginx.service
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+Dec 29 07:01:28 selinux systemd[1]: Starting The nginx HTTP and reverse proxy server...
+-- Subject: A start job for unit nginx.service has begun execution
+-- Defined-By: systemd
+-- Support: https://wiki.almalinux.org/Help-and-Support
+--
+-- A start job for unit nginx.service has begun execution.
+--
+-- The job identifier is 1135.
+Dec 29 07:01:28 selinux nginx[2001]: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+Dec 29 07:01:28 selinux nginx[2001]: nginx: [emerg] bind() to 0.0.0.0:4881 failed (13: Permission denied)
+Dec 29 07:01:28 selinux nginx[2001]: nginx: configuration file /etc/nginx/nginx.conf test failed
+Dec 29 07:01:28 selinux systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
+-- Subject: Unit process exited
+-- Defined-By: systemd
+-- Support: https://wiki.almalinux.org/Help-and-Support
+--
+-- An ExecStartPre= process belonging to unit nginx.service has exited.
+--
+-- The process' exit code is 'exited' and its exit status is 1.
+Dec 29 07:01:28 selinux systemd[1]: nginx.service: Failed with result 'exit-code'.
+-- Subject: Unit failed
+-- Defined-By: systemd
+-- Support: https://wiki.almalinux.org/Help-and-Support
+--
+-- The unit nginx.service has entered the 'failed' state with result 'exit-code'.
+Dec 29 07:01:28 selinux systemd[1]: Failed to start The nginx HTTP and reverse proxy server.
+-- Subject: A start job for unit nginx.service has failed
+-- Defined-By: systemd
+-- Support: https://wiki.almalinux.org/Help-and-Support
+--
+-- A start job for unit nginx.service has finished with a failure.
+--
+-- The job identifier is 1135 and the job result is failed.
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]# systemctl status firewalld
+Unit firewalld.service could not be found.
+[root@selinux ~]#
+[root@selinux ~]# getenforce
+Enforcing
+[root@selinux ~]# grep "1798490520.843:715" /var/log/audit//audit.log
+type=AVC msg=audit(1798490520.843:715): avc:  denied  { name_bind } for  pid=8737 comm="nginx" src=4881 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket permissive=0
+type=SYSCALL msg=audit(1798490520.843:715): arch=c000003e syscall=49 success=no exit=-13 a0=6 a1=56203ee10030 a2=10 a3=7ffcb2e44fe0 items=0 ppid=1 pid=8737 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm="nginx" exe="/usr/sbin/nginx" subj=system_u:system_r:httpd_t:s0 key=(null)ARCH=x86_64 SYSCALL=bind AUID="unset" UID="root" GID="root" EUID="root" SUID="root" FSUID="root" EGID="root" SGID="root" FSGID="root"
+type=PROCTITLE msg=audit(1798490520.843:715): proctitle=2F7573722F7362696E2F6E67696E78002D74
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]# grep "1798490520.843:715" /var/log/audit//audit.log | audit2why
+type=AVC msg=audit(1798490520.843:715): avc:  denied  { name_bind } for  pid=8737 comm="nginx" src=4881 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket permissive=0
+
+        Was caused by:
+        The boolean nis_enabled was set incorrectly.
+        Description:
+        Allow nis to enabled
+
+        Allow access by executing:
+        # setsebool -P nis_enabled 1
+[root@selinux ~]#
+[root@selinux ~]# setsebool -P nis_enabled 1
+[root@selinux ~]# systemctl restart nginx
+[root@selinux ~]# systemctl status nginx
+? nginx.service - The nginx HTTP and reverse proxy server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; disabled; preset: disabled)
+     Active: active (running) since Tue 2026-12-29 07:26:48 UTC; 11s ago
+    Process: 2123 ExecStartPre=/usr/bin/rm -f /run/nginx.pid (code=exited, status=0/SUCCESS)
+    Process: 2124 ExecStartPre=/usr/sbin/nginx -t (code=exited, status=0/SUCCESS)
+    Process: 2125 ExecStart=/usr/sbin/nginx (code=exited, status=0/SUCCESS)
+   Main PID: 2127 (nginx)
+      Tasks: 3 (limit: 12008)
+     Memory: 2.9M
+        CPU: 42ms
+     CGroup: /system.slice/nginx.service
+             +-2127 "nginx: master process /usr/sbin/nginx"
+             +-2128 "nginx: worker process"
+             L-2129 "nginx: worker process"
+
+Dec 29 07:26:48 selinux systemd[1]: Starting The nginx HTTP and reverse proxy server...
+Dec 29 07:26:48 selinux nginx[2124]: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+Dec 29 07:26:48 selinux nginx[2124]: nginx: configuration file /etc/nginx/nginx.conf test is successful
+Dec 29 07:26:48 selinux systemd[1]: Started The nginx HTTP and reverse proxy server.
+[root@selinux ~]# getsebool -a | grep nis_enabled
+nis_enabled --> on
+[root@selinux ~]# setsebool -P nis_enabled off
+[root@selinux ~]# getsebool -a | grep nis_enabled
+nis_enabled --> off
+[root@selinux ~]# systemctl restart nginx
+Job for nginx.service failed because the control process exited with error code.
+See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]# semanage port -l | grep http
+http_cache_port_t              tcp      8080, 8118, 8123, 10001-10010
+http_cache_port_t              udp      3130
+http_port_t                    tcp      80, 81, 443, 488, 8008, 8009, 8443, 9000
+pegasus_http_port_t            tcp      5988
+pegasus_https_port_t           tcp      5989
+[root@selinux ~]# semanage port -a -t http_port_t -p tcp 4881
+[root@selinux ~]# semanage port -l | grep  http_port_t
+http_port_t                    tcp      4881, 80, 81, 443, 488, 8008, 8009, 8443, 9000
+pegasus_http_port_t            tcp      5988
+[root@selinux ~]# systemctl restart nginx
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]# systemctl status nginx
+? nginx.service - The nginx HTTP and reverse proxy server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; disabled; preset: disabled)
+     Active: active (running) since Tue 2026-12-29 07:36:30 UTC; 50s ago
+    Process: 2182 ExecStartPre=/usr/bin/rm -f /run/nginx.pid (code=exited, status=0/SUCCESS)
+    Process: 2183 ExecStartPre=/usr/sbin/nginx -t (code=exited, status=0/SUCCESS)
+    Process: 2184 ExecStart=/usr/sbin/nginx (code=exited, status=0/SUCCESS)
+   Main PID: 2185 (nginx)
+      Tasks: 3 (limit: 12008)
+     Memory: 2.9M
+        CPU: 42ms
+     CGroup: /system.slice/nginx.service
+             +-2185 "nginx: master process /usr/sbin/nginx"
+             +-2186 "nginx: worker process"
+             L-2187 "nginx: worker process"
+
+Dec 29 07:36:30 selinux systemd[1]: Starting The nginx HTTP and reverse proxy server...
+Dec 29 07:36:30 selinux nginx[2183]: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+Dec 29 07:36:30 selinux nginx[2183]: nginx: configuration file /etc/nginx/nginx.conf test is successful
+Dec 29 07:36:30 selinux systemd[1]: Started The nginx HTTP and reverse proxy server.
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]# semanage port -d -t http_port_t -p tcp 4881
+[root@selinux ~]# semanage port -l | grep  http_port_t
+http_port_t                    tcp      80, 81, 443, 488, 8008, 8009, 8443, 9000
+pegasus_http_port_t            tcp      5988
+[root@selinux ~]# systemctl restart nginx
+Job for nginx.service failed because the control process exited with error code.
+See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]# grep nginx /var/log/audit/audit.log
+type=ADD_GROUP msg=audit(1798490454.384:604): pid=3207 uid=0 auid=1000 ses=3 subj=unconfined_u:unconfined_r:groupadd_t:s0-s0:c0.c1023 msg='op=add-group id=989 exe="/usr/sbin/groupadd" hostname=? addr=? terminal=? res=success'UID="root" AUID="vagrant" ID="nginx"
+type=GRP_MGMT msg=audit(1798490454.389:605): pid=3207 uid=0 auid=1000 ses=3 subj=unconfined_u:unconfined_r:groupadd_t:s0-s0:c0.c1023 msg='op=add-shadow-group id=989 exe="/usr/sbin/groupadd" hostname=? addr=? terminal=? res=success'UID="root" AUID="vagrant" ID="nginx"
+type=ADD_USER msg=audit(1798490454.717:606): pid=3215 uid=0 auid=1000 ses=3 subj=unconfined_u:unconfined_r:useradd_t:s0-s0:c0.c1023 msg='op=add-user acct="nginx" exe="/usr/sbin/useradd" hostname=? addr=? terminal=? res=success'UID="root" AUID="vagrant"
+type=SOFTWARE_UPDATE msg=audit(1798490455.952:632): pid=3184 uid=0 auid=1000 ses=3 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 msg='op=install sw="nginx-filesystem-2:1.20.1-32.el9_9.2.alma.2.noarch" sw_type=rpm key_enforce=0 gpg_res=1 root_dir="/" comm="yum" exe="/usr/bin/python3.9" hostname=? addr=? terminal=? res=success'UID="root" AUID="vagrant"
+type=SOFTWARE_UPDATE msg=audit(1798490455.952:633): pid=3184 uid=0 auid=1000 ses=3 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 msg='op=install sw="nginx-core-2:1.20.1-32.el9_9.2.alma.2.x86_64" sw_type=rpm key_enforce=0 gpg_res=1 root_dir="/" comm="yum" exe="/usr/bin/python3.9" hostname=? addr=? terminal=? res=success'UID="root" AUID="vagrant"
+type=SOFTWARE_UPDATE msg=audit(1798490455.952:635): pid=3184 uid=0 auid=1000 ses=3 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 msg='op=install sw="nginx-2:1.20.1-32.el9_9.2.alma.2.x86_64" sw_type=rpm key_enforce=0 gpg_res=1 root_dir="/" comm="yum" exe="/usr/bin/python3.9" hostname=? addr=? terminal=? res=success'UID="root" AUID="vagrant"
+type=AVC msg=audit(1798490520.843:715): avc:  denied  { name_bind } for  pid=8737 comm="nginx" src=4881 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket permissive=0
+type=SYSCALL msg=audit(1798490520.843:715): arch=c000003e syscall=49 success=no exit=-13 a0=6 a1=56203ee10030 a2=10 a3=7ffcb2e44fe0 items=0 ppid=1 pid=8737 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm="nginx" exe="/usr/sbin/nginx" subj=system_u:system_r:httpd_t:s0 key=(null)ARCH=x86_64 SYSCALL=bind AUID="unset" UID="root" GID="root" EUID="root" SUID="root" FSUID="root" EGID="root" SGID="root" FSGID="root"
+type=SERVICE_START msg=audit(1798490520.850:716): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'UID="root" AUID="unset"
+type=AVC msg=audit(1798527688.203:315): avc:  denied  { name_bind } for  pid=2001 comm="nginx" src=4881 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket permissive=0
+type=SYSCALL msg=audit(1798527688.203:315): arch=c000003e syscall=49 success=no exit=-13 a0=6 a1=55ec5bb9f030 a2=10 a3=7ffccd61b8a0 items=0 ppid=1 pid=2001 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm="nginx" exe="/usr/sbin/nginx" subj=system_u:system_r:httpd_t:s0 key=(null)ARCH=x86_64 SYSCALL=bind AUID="unset" UID="root" GID="root" EUID="root" SUID="root" FSUID="root" EGID="root" SGID="root" FSGID="root"
+type=SERVICE_START msg=audit(1798527688.217:316): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'UID="root" AUID="unset"
+type=SERVICE_START msg=audit(1798529208.828:340): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'UID="root" AUID="unset"
+type=SERVICE_STOP msg=audit(1798529687.355:343): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'UID="root" AUID="unset"
+type=AVC msg=audit(1798529687.395:344): avc:  denied  { name_bind } for  pid=2153 comm="nginx" src=4881 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket permissive=0
+type=SYSCALL msg=audit(1798529687.395:344): arch=c000003e syscall=49 success=no exit=-13 a0=6 a1=561e8efaf030 a2=10 a3=7ffd7be9dcb0 items=0 ppid=1 pid=2153 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm="nginx" exe="/usr/sbin/nginx" subj=system_u:system_r:httpd_t:s0 key=(null)ARCH=x86_64 SYSCALL=bind AUID="unset" UID="root" GID="root" EUID="root" SUID="root" FSUID="root" EGID="root" SGID="root" FSGID="root"
+type=SERVICE_START msg=audit(1798529687.396:345): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'UID="root" AUID="unset"
+type=SERVICE_START msg=audit(1798529790.312:352): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'UID="root" AUID="unset"
+type=SERVICE_STOP msg=audit(1798529890.483:355): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'UID="root" AUID="unset"
+type=AVC msg=audit(1798529890.519:356): avc:  denied  { name_bind } for  pid=2202 comm="nginx" src=4881 scontext=system_u:system_r:httpd_t:s0 tcontext=system_u:object_r:unreserved_port_t:s0 tclass=tcp_socket permissive=0
+type=SYSCALL msg=audit(1798529890.519:356): arch=c000003e syscall=49 success=no exit=-13 a0=6 a1=5633ec84c030 a2=10 a3=7ffe598ff6f0 items=0 ppid=1 pid=2202 auid=4294967295 uid=0 gid=0 euid=0 suid=0 fsuid=0 egid=0 sgid=0 fsgid=0 tty=(none) ses=4294967295 comm="nginx" exe="/usr/sbin/nginx" subj=system_u:system_r:httpd_t:s0 key=(null)ARCH=x86_64 SYSCALL=bind AUID="unset" UID="root" GID="root" EUID="root" SUID="root" FSUID="root" EGID="root" SGID="root" FSGID="root"
+type=SERVICE_START msg=audit(1798529890.521:357): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=nginx comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'UID="root" AUID="unset"
+[root@selinux ~]#
+[root@selinux ~]#
+[root@selinux ~]# grep nginx /var/log/audit/audit.log | audit2allow -M nginx
+******************** IMPORTANT ***********************
+To make this policy package active, execute:
+
+semodule -i nginx.pp
+
+[root@selinux ~]#
+[root@selinux ~]# ls
+nginx.pp  nginx.te
+[root@selinux ~]# pwd
+/root
+[root@selinux ~]# cat nginx.te
+
+module nginx 1.0;
+
+require {
+        type unreserved_port_t;
+        type httpd_t;
+        class tcp_socket name_bind;
+}
+
+#============= httpd_t ==============
+
+#!!!! This avc can be allowed using the boolean 'nis_enabled'
+allow httpd_t unreserved_port_t:tcp_socket name_bind;
+[root@selinux ~]#
+[root@selinux ~]# semodule -i nginx.pp
+[root@selinux ~]# systemctl restart nginx
+[root@selinux ~]# systemctl status nginx
+? nginx.service - The nginx HTTP and reverse proxy server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; disabled; preset: disabled)
+     Active: active (running) since Tue 2026-12-29 07:42:46 UTC; 10s ago
+    Process: 2240 ExecStartPre=/usr/bin/rm -f /run/nginx.pid (code=exited, status=0/SUCCESS)
+    Process: 2241 ExecStartPre=/usr/sbin/nginx -t (code=exited, status=0/SUCCESS)
+    Process: 2242 ExecStart=/usr/sbin/nginx (code=exited, status=0/SUCCESS)
+   Main PID: 2243 (nginx)
+      Tasks: 3 (limit: 12008)
+     Memory: 2.9M
+        CPU: 42ms
+     CGroup: /system.slice/nginx.service
+             +-2243 "nginx: master process /usr/sbin/nginx"
+             +-2244 "nginx: worker process"
+             L-2245 "nginx: worker process"
+
+Dec 29 07:42:46 selinux systemd[1]: Starting The nginx HTTP and reverse proxy server...
+Dec 29 07:42:46 selinux nginx[2241]: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+Dec 29 07:42:46 selinux nginx[2241]: nginx: configuration file /etc/nginx/nginx.conf test is successful
+Dec 29 07:42:46 selinux systemd[1]: Started The nginx HTTP and reverse proxy server.
+[root@selinux ~]#
