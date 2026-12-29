@@ -313,6 +313,7 @@ Dec 29 07:42:46 selinux systemd[1]: Started The nginx HTTP and reverse proxy ser
 - использовать стандартную папку
 - на время изменения зоны на сервере ns01 переключать selinux в режим Permissive
 
+<img width="891" height="839" alt="image" src="https://github.com/user-attachments/assets/89197f81-f4ee-4bc0-a944-5bf94268e8ef" />
 
  ```
  [vagrant@client .ssh]$ nsupdate -k /etc/named.zonetransfer.key
