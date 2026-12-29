@@ -112,9 +112,10 @@ type=PROCTITLE msg=audit(1798490520.843:715): proctitle=2F7573722F7362696E2F6E67
 [root@selinux ~]#
 
 ```
+<a id=id1></a>
  Первый вариант решения проблемы (переключатели setsebool).
  Находим в /var/log/audit//audit.log временную метку ошибки, выделяем ее и передаем на вход утилите audit2why, которая генерирует нам решения - включить параметр nis_enabled. Делаем.
- <a id=id1></a>
+ 
 ```
 
 [root@selinux ~]# grep "1798490520.843:715" /var/log/audit//audit.log | audit2why
@@ -154,10 +155,10 @@ Dec 29 07:26:48 selinux systemd[1]: Started The nginx HTTP and reverse proxy ser
 Теперь служба стартует, сайт открывается localhost:4881 открывается
 
 <img width="1006" height="656" alt="image" src="https://github.com/user-attachments/assets/cd781c2b-e9b6-40f1-9da3-a39d26c6a8cf" />
-
+<a id=id2></a>
 Возвращаем переключатель назад и рассмотрим второй вариант решения проблемы - добавление нестандартного порта в имеющийся тип.
 Найдем все типы портов содержащие http, выберем нужный и добавим порт 4881 к этому типу. Перезапустим службу и проверим сайт - работают.
-<a id=id2></a>
+
 ```
 [root@selinux ~]# getsebool -a | grep nis_enabled
 nis_enabled --> on
@@ -213,10 +214,11 @@ Job for nginx.service failed because the control process exited with error code.
 See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
 [root@selinux ~]#
 ```
+<a id=id3></a>
 Откатим изменения. Третий вариант решения - формирование и установка модуля SELinux.
 Для выделим из /var/log/audit/audit.log все ошибки связанные с nginx и перенаправим их в утилиту audit2allow. Получим рекомендацию и готовый к запуску модуль nginx.pp - запускаем.
 В итоге веб сервер запустился, сайт открылся.
-<a id=id3></a>
+
 ```
 [root@selinux ~]#
 [root@selinux ~]#
@@ -300,6 +302,8 @@ Dec 29 07:42:46 selinux systemd[1]: Started The nginx HTTP and reverse proxy ser
 
 ВМ client
 
+<a id=id4></a>
+
 После раскатки плейбука имеем dns сервер ns01 и client с набором ключей и утилит для изменения dns и диагностики.
 Попробуем добавить запись типа A на сервер, получаем ошибку. На client ошибок связанных с dns нет, идем на ns01, где видим запись ссылающуюся на контекст безапасности named_conf_t.
 Судя по /etc/named.conf для настроек используется не стандартный каталог вместо /var/named.
@@ -309,7 +313,7 @@ Dec 29 07:42:46 selinux systemd[1]: Started The nginx HTTP and reverse proxy ser
 - использовать стандартную папку
 - на время изменения зоны на сервере ns01 переключать selinux в режим Permissive
 
-<a id=id4></a>
+
  ```
  [vagrant@client .ssh]$ nsupdate -k /etc/named.zonetransfer.key
 > server 192.168.50.10
